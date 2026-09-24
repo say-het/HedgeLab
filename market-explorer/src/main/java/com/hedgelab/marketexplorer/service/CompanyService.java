@@ -5,6 +5,7 @@ import com.hedgelab.marketexplorer.dto.CompanyResponse;
 import com.hedgelab.marketexplorer.model.Company;
 import com.hedgelab.marketexplorer.repository.CompanyRepository;
 import org.springframework.stereotype.Service;
+import com.hedgelab.marketexplorer.exception.CompanyAlreadyExistsException;
 
 import java.util.List;
 
@@ -25,6 +26,11 @@ public class CompanyService {
     }
 
     public CompanyResponse createCompany(CompanyRequest request) {
+        String symbol = request.symbol().toUpperCase();
+
+        if (companyRepository.existsBySymbol(symbol)) {
+            throw new CompanyAlreadyExistsException(symbol);
+        }
 
         Company company = Company.builder()
                 .symbol(request.symbol().toUpperCase())
