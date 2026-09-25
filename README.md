@@ -1,3 +1,5 @@
+[ other things r coming soon if i  can learn fast :) ] 
 current status:
-<img width="1823" height="1011" alt="image" src="https://github.com/user-attachments/assets/11387867-04d4-4c42-82ea-04244f16ab19" />
-<img width="1816" height="1017" alt="image" src="https://github.com/user-attachments/assets/6bc25f3a-1db1-4442-9bff-b0055d16419e" />
+<img width="1832" height="1015" alt="image" src="https://github.com/user-attachments/assets/c10951da-4ca6-41e1-a171-1e9c58b009ea" />
+<img width="1825" height="1007" alt="image" src="https://github.com/user-attachments/assets/202afc13-7e28-49b9-8019-a8aa14d912ea" />
+
