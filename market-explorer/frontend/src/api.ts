@@ -28,6 +28,17 @@ export interface CompanySearchResult {
     type: string;
 }
 
+export interface MarketMetrics {
+    lastPrice: number;
+    dailyReturn: number;
+    cumulativeReturn: number;
+    volatility: number;
+    annualizedVolatility: number;
+    periodHigh: number;
+    periodLow: number;
+    averageVolume: number;
+}
+
 export async function getHistory(
     symbol: string,
     from: string,
@@ -44,6 +55,25 @@ export async function getHistory(
                 to,
                 page,
                 size,
+            },
+        }
+    );
+
+    return response.data;
+}
+
+export async function getMetrics(
+    symbol: string,
+    from: string,
+    to: string
+): Promise<MarketMetrics> {
+
+    const response = await api.get(
+        `/market-data/${symbol}/metrics`,
+        {
+            params: {
+                from,
+                to,
             },
         }
     );

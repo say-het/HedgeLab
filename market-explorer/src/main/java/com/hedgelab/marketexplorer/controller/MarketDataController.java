@@ -1,5 +1,7 @@
 package com.hedgelab.marketexplorer.controller;
 
+import com.hedgelab.marketexplorer.dto.market.MarketMetricsResponse;
+import com.hedgelab.marketexplorer.service.MarketMetricsService;
 import com.hedgelab.marketexplorer.dto.market.StockPriceResponse;
 import com.hedgelab.marketexplorer.service.MarketDataIngestionService;
 import org.springframework.web.bind.annotation.*;
@@ -15,11 +17,14 @@ import java.util.Map;
 public class MarketDataController {
 
     private final MarketDataIngestionService ingestionService;
+    private final MarketMetricsService marketMetricsService;
 
     public MarketDataController(
-            MarketDataIngestionService ingestionService
+            MarketDataIngestionService ingestionService,
+            MarketMetricsService marketMetricsService
     ) {
         this.ingestionService = ingestionService;
+        this.marketMetricsService = marketMetricsService;
     }
 
     @PostMapping("/{symbol}/historical")
@@ -55,6 +60,18 @@ public class MarketDataController {
                 from,
                 to,
                 pageable
+        );
+    }
+    @GetMapping("/{symbol}/metrics")
+    public MarketMetricsResponse getMetrics(
+            @PathVariable String symbol,
+            @RequestParam Instant from,
+            @RequestParam Instant to
+    ) {
+        return marketMetricsService.calculate(
+                symbol,
+                from,
+                to
         );
     }
 }
