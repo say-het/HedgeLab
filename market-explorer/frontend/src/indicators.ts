@@ -3,6 +3,10 @@ import type { StockPrice } from "./api";
 export interface IndicatorPoint {
     timestamp: string;
     close: number;
+    volume: number;
+    volumeSma20: number | null;
+    obv: number;
+    rollingVolatility: number | null;
     sma20: number | null;
     sma50: number | null;
     sma200: number | null;
@@ -396,8 +400,8 @@ function atr(
 function stochasticOscillator(
     data: StockPrice[],
     period = 14,
-    smoothK = 3,
-    smoothD = 3
+    _smoothK = 3,
+    _smoothD = 3
 ): { k: number | null; d: number | null }[] {
 
     const output = data.map(() => ({ k: null as number | null, d: null as number | null }));
@@ -428,18 +432,18 @@ function stochasticOscillator(
         .filter((value): value is number => value !== null);
 
     for (let i = 0; i < kValues.length; i++) {
-        if (i + 1 < smoothK) {
+        if (i + 1 < _smoothK) {
             continue;
         }
 
         let sum = 0;
-        for (let j = i - smoothK + 1; j <= i; j++) {
+        for (let j = i - _smoothK + 1; j <= i; j++) {
             sum += kValues[j];
         }
 
-        const d = sum / smoothK;
+        const d = sum / _smoothK;
         const index = output.findIndex(
-            (point, position) => point.k !== null && position >= (i - smoothK + 1) && position === i
+            (point, position) => point.k !== null && position >= (i - _smoothK + 1) && position === i
         );
 
         if (index >= 0) {
@@ -467,6 +471,78 @@ function roc(
         }
 
         result[i] = ((current - previous) / previous) * 100;
+    }
+
+    return result;
+}
+
+function volumeSma(
+    data: StockPrice[],
+    period: number
+): (number | null)[] {
+    return data.map((_, index) => {
+        if (index + 1 < period) {
+            return null;
+        }
+
+        let sum = 0;
+        for (let i = index - period + 1; i <= index; i++) {
+            sum += data[i].volume;
+        }
+
+        return sum / period;
+    });
+}
+
+function obv(data: StockPrice[]): number[] {
+    const result = new Array<number>(data.length).fill(0);
+
+    for (let i = 1; i < data.length; i++) {
+        if (data[i].close > data[i - 1].close) {
+            result[i] = result[i - 1] + data[i].volume;
+        } else if (data[i].close < data[i - 1].close) {
+            result[i] = result[i - 1] - data[i].volume;
+        } else {
+            result[i] = result[i - 1];
+        }
+    }
+
+    return result;
+}
+
+function rollingVolatility(
+    data: StockPrice[],
+    period = 20
+): (number | null)[] {
+    const result = new Array<number | null>(data.length).fill(null);
+
+    if (data.length <= period) {
+        return result;
+    }
+
+    const returns = data.map((item, index) => {
+        if (index === 0 || data[index - 1].close === 0) {
+            return null;
+        }
+
+        return (item.close - data[index - 1].close) / data[index - 1].close;
+    });
+
+    for (let index = period; index < data.length; index++) {
+        const window = returns.slice(index - period + 1, index + 1);
+
+        if (window.some((value) => value === null)) {
+            continue;
+        }
+
+        const validReturns = window as number[];
+        const mean = validReturns.reduce((sum, value) => sum + value, 0) / period;
+        const variance = validReturns.reduce(
+            (sum, value) => sum + (value - mean) ** 2,
+            0
+        ) / (period - 1);
+
+        result[index] = Math.sqrt(variance);
     }
 
     return result;
@@ -506,10 +582,23 @@ export function addIndicators(
     const rocValues =
         roc(data);
 
+    const volumeSma20 =
+        volumeSma(data, 20);
+
+    const obvValues =
+        obv(data);
+
+    const rollingVolatilityValues =
+        rollingVolatility(data);
+
     return data.map(
         (item, index) => ({
             timestamp: item.timestamp,
             close: item.close,
+            volume: item.volume,
+            volumeSma20: volumeSma20[index],
+            obv: obvValues[index],
+            rollingVolatility: rollingVolatilityValues[index],
             sma20: sma20[index],
             sma50: sma50[index],
             sma200: sma200[index],

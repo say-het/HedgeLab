@@ -1,4 +1,4 @@
-package com.hedgelab.marketexplorer.service;
+package com.hedgelab.marketexplorer.service.market;
 
 import com.hedgelab.marketexplorer.dto.market.MarketMetricsResponse;
 import com.hedgelab.marketexplorer.dto.market.StockPriceResponse;
@@ -34,15 +34,18 @@ public class MarketMetricsService {
     ) {
 
         Page<StockPriceResponse> page =
-                ingestionService.getHistoricalData(
+                ingestionService.getHistoricalDataPage(
                         symbol,
                         from,
                         to,
                         PageRequest.of(0, 10000)
                 );
 
-        List<StockPriceResponse> prices =
-                page.getContent();
+        List<StockPriceResponse> rawPrices = page.getContent();
+        
+        List<StockPriceResponse> prices = rawPrices.stream()
+                .filter(p -> p != null && p.close() != null && p.close().compareTo(BigDecimal.ZERO) > 0)
+                .toList();
 
         if (prices.size() < 3) {
             throw new IllegalArgumentException(

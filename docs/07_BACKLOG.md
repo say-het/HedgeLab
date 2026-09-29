@@ -14,26 +14,39 @@ This is the working checklist for the next sessions.
 - [ ] Verify graph displays the newly ingested symbol.
 - [ ] Verify requested date range actually affects returned data.
 - [ ] Verify an empty/invalid symbol gives a meaningful error.
+- [x] Preserve exchange-specific and international Yahoo symbols during selection.
+- [x] Add exchange-aware selected listing context to the Market Explorer header.
+- [x] Distinguish Yahoo provider failures from unknown symbols.
+- [x] Validate market-data symbols and date ranges before provider calls.
+- [x] Normalize symbols consistently across ingestion and persistence workflows.
+- [x] Make symbol normalization locale-safe and prefer exact Yahoo listings.
 
 ## P1 — Fix API contract
 
-- [ ] Verify `StockPricePageResponse` implementation.
-- [ ] Remove/resolve `PageImpl` serialization warning.
-- [ ] Keep frontend `StockPricePage` type aligned with backend response.
-- [ ] Add a consistent error response model.
-- [ ] Add proper HTTP status codes for not-found cases.
+- [x] Verify `StockPricePageResponse` implementation.
+- [x] Remove/resolve `PageImpl` serialization warning.
+- [x] Keep frontend `StockPricePage` type aligned with backend response.
+- [x] Add a consistent error response model.
+- [x] Add proper HTTP status codes for not-found cases.
+- [x] Surface structured API errors in the frontend.
+- [x] Extract reusable metric and indicator toolbar components.
+- [x] Extract reusable line chart workspace component.
+- [x] Extract reusable command palette component.
+- [x] Make frontend API base URL environment-configurable.
 
 ## P1 — Chart completion
 
 - [ ] Verify line chart.
 - [ ] Verify candlestick chart.
+- [x] Implement volume chart panel.
 - [ ] Verify volume chart.
 - [ ] Verify chart resize.
 - [ ] Verify date ordering.
 - [ ] Verify timestamps are converted correctly.
-- [ ] Add chart legend/labels.
-- [ ] Add selected-period display.
-- [ ] Add 1M/3M/6M/1Y/5Y/custom controls.
+- [x] Add chart legend/labels.
+- [x] Add selected-period display.
+- [x] Add 1M/3M/6M/1Y/5Y/custom controls.
+- [x] Separate price overlays from lower indicator studies.
 
 ## P1 — Product shell
 
@@ -111,10 +124,20 @@ Create a reusable indicator package/module.
 - [x] ATR
 - [x] Stochastic oscillator
 - [x] ROC
-- [ ] OBV
+- [x] OBV
+- [x] volume SMA
+- [x] rolling volatility
 - [ ] rolling volatility
 
 ## P2 — Signals
+
+- [x] Add observation-only SMA20/SMA50 crossover detector
+- [x] Add signal observation panel
+- [x] Define reusable backend signal domain
+- [x] Add read-only SMA crossover signal API
+- [x] Connect frontend signal panel to backend signal API
+- [x] Display recent crossover observation history
+- [ ] Add signal event persistence/API
 
 Build a signal domain distinct from orders.
 

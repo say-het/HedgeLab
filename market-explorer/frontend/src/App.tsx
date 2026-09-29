@@ -2,113 +2,158 @@ import { useEffect, useRef, useState } from "react";
 import {
   getHistory,
   getMetrics,
-  searchCompanies
+  searchCompanies,
+  getApiErrorMessage,
+  getSmaCrossoverSignals,
+  getSmaCrossoverBacktest
 } from "./api";
 
 import {
-    addIndicators
+  addIndicators
 } from "./indicators";
 import type {
   StockPrice,
   CompanySearchResult,
   MarketMetrics
 } from "./api";
-
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer
-} from "recharts";
+import type { SmaCrossoverBacktest } from "./api";
+import type { CrossoverSignal } from "./signals";
+import { MetricCard } from "./components/MetricCard";
+import { LineChartWorkspace } from "./components/LineChartWorkspace";
+import { CommandPalette } from "./components/CommandPalette";
+import { BacktestSummary } from "./components/BacktestSummary";
 
 import {
   createChart,
   CandlestickSeries,
   HistogramSeries
 } from "lightweight-charts";
+import { DesktopWindow } from "./components/DesktopWindow";
+import { Taskbar } from "./components/Taskbar";
+import { FuturisticGlobe } from "./components/Globe";
+import { SimulationLedger } from "./components/SimulationLedger";
+import { LayoutDashboard, LineChart as LineChartIcon, TestTube2, MapPin, Database } from "lucide-react";
 import "./styles.css";
 
 function App() {
 
   const [symbol, setSymbol] =
-      useState("RELIANCE");
+    useState("RELIANCE");
 
   const [query, setQuery] =
-      useState("");
+    useState("");
 
   const [companies, setCompanies] =
-      useState<CompanySearchResult[]>([]);
+    useState<CompanySearchResult[]>([]);
+
+  const [selectedListing, setSelectedListing] =
+    useState<CompanySearchResult | null>(null);
 
   const [from, setFrom] =
-      useState("2025-01-01");
+    useState("2025-01-01");
 
   const [to, setTo] =
-      useState("2026-01-01");
+    useState("2026-01-01");
 
   const [data, setData] =
-      useState<StockPrice[]>([]);
+    useState<StockPrice[]>([]);
 
   const [metrics, setMetrics] =
-      useState<MarketMetrics | null>(null);
+    useState<MarketMetrics | null>(null);
+
+  const [backendSignal, setBackendSignal] =
+    useState<CrossoverSignal | null | undefined>(undefined);
+
+  const [backendSignalHistory, setBackendSignalHistory] =
+    useState<CrossoverSignal[]>([]);
+
+  const [backtestResult, setBacktestResult] =
+    useState<SmaCrossoverBacktest | null>(null);
+
+  const [fastPeriod, setFastPeriod] = useState(20);
+  const [slowPeriod, setSlowPeriod] = useState(50);
+  const [transactionCost, setTransactionCost] = useState(0.001);
 
   const [loading, setLoading] =
-      useState(false);
+    useState(false);
 
   const [searching, setSearching] =
-      useState(false);
+    useState(false);
 
   const [error, setError] =
-      useState("");
+    useState("");
 
   const [chartType, setChartType] =
-      useState<"line" | "candlestick">("line");
+    useState<"line" | "candlestick">("line");
+
+  const [selectedRange, setSelectedRange] =
+    useState("1Y");
 
   const chartContainerRef =
-      useRef<HTMLDivElement | null>(null);
+    useRef<HTMLDivElement | null>(null);
 
-    const [showSMA20, setShowSMA20] =
-        useState(false);
+  const [showSMA20, setShowSMA20] =
+    useState(false);
 
-    const [showSMA50, setShowSMA50] =
-        useState(false);
+  const [showSMA50, setShowSMA50] =
+    useState(false);
 
-    const [showSMA200, setShowSMA200] =
-        useState(false);
+  const [showSMA200, setShowSMA200] =
+    useState(false);
 
-    const [showEMA20, setShowEMA20] =
-        useState(false);
-    const [showRSI, setShowRSI] =
-        useState(false);
+  const [showEMA20, setShowEMA20] =
+    useState(false);
+  const [showRSI, setShowRSI] =
+    useState(false);
 
-    const [showMACD, setShowMACD] =
-        useState(false);
+  const [showMACD, setShowMACD] =
+    useState(false);
 
-    const [showBollinger, setShowBollinger] =
-        useState(false);
+  const [showBollinger, setShowBollinger] =
+    useState(false);
 
-    const [showATR, setShowATR] =
-        useState(false);
+  const [showATR, setShowATR] =
+    useState(false);
 
-    const [showStochastic, setShowStochastic] =
-        useState(false);
+  const [showStochastic, setShowStochastic] =
+    useState(false);
 
-    const [showROC, setShowROC] =
-        useState(false);
+  const [showROC, setShowROC] =
+    useState(false);
 
-      const [activeModule, setActiveModule] =
-        useState("Market Explorer");
+  const [showVolumeSMA, setShowVolumeSMA] =
+    useState(false);
 
-      const [commandOpen, setCommandOpen] =
-        useState(false);
+  const [showOBV, setShowOBV] =
+    useState(false);
 
-      const [commandQuery, setCommandQuery] =
-        useState("");
+  const [showRollingVolatility, setShowRollingVolatility] =
+    useState(false);
 
-    const indicatorData =
-        addIndicators(data);
+  const [commandOpen, setCommandOpen] =
+    useState(false);
+
+  const [selectedHub, setSelectedHub] = useState<any>(null);
+
+  const [commandQuery, setCommandQuery] =
+    useState("");
+
+  const [activeWindows, setActiveWindows] = useState<string[]>(['market-explorer', 'strategy-lab']);
+  const [focusedWindow, setFocusedWindow] = useState<string>('market-explorer');
+
+  const bringToFront = (id: string) => setFocusedWindow(id);
+
+  const toggleWindow = (id: string) => {
+    if (activeWindows.includes(id)) {
+      setActiveWindows(activeWindows.filter(w => w !== id));
+    } else {
+      setActiveWindows([...activeWindows, id]);
+      setFocusedWindow(id);
+    }
+  };
+
+  const indicatorData =
+    addIndicators(data);
 
   async function search() {
 
@@ -122,7 +167,7 @@ function App() {
       setSearching(true);
 
       const results =
-          await searchCompanies(query);
+        await searchCompanies(query);
 
       setCompanies(results);
 
@@ -130,6 +175,7 @@ function App() {
 
       console.error(err);
       setCompanies([]);
+      setError(getApiErrorMessage(err, "Company search is unavailable."));
 
     } finally {
 
@@ -138,9 +184,12 @@ function App() {
   }
 
   async function loadData(
-      selectedSymbol = symbol,
-      selectedFrom = from,
-      selectedTo = to
+    selectedSymbol = symbol,
+    selectedFrom = from,
+    selectedTo = to,
+    selectedFast = fastPeriod,
+    selectedSlow = slowPeriod,
+    selectedCost = transactionCost
   ) {
 
     try {
@@ -149,40 +198,80 @@ function App() {
       setError("");
       setData([]);
       setMetrics(null);
+      setBackendSignal(undefined);
+      setBackendSignalHistory([]);
+      setBacktestResult(null);
 
       const selectedFromIso =
-          `${selectedFrom}T00:00:00Z`;
+        `${selectedFrom}T00:00:00Z`;
 
       const selectedToIso =
-          `${selectedTo}T23:59:59Z`;
+        `${selectedTo}T23:59:59Z`;
 
       const result =
-          await getHistory(
-              selectedSymbol,
-              selectedFromIso,
-              selectedToIso,
-              0,
-              1000
-          );
+        await getHistory(
+          selectedSymbol,
+          selectedFromIso,
+          selectedToIso,
+          0,
+          1000
+        );
 
       setData(result.content);
 
       try {
+        const signalResults = await getSmaCrossoverSignals(
+          selectedSymbol,
+          selectedFromIso,
+          selectedToIso
+        );
+
+        const mappedSignals = signalResults.map((signal) => ({
+          direction: signal.direction,
+          timestamp: signal.timestamp,
+          price: signal.price,
+          fastValue: signal.fastValue,
+          slowValue: signal.slowValue
+        }));
+
+        setBackendSignalHistory(mappedSignals);
+        setBackendSignal(mappedSignals.at(-1) ?? null);
+      } catch (signalError) {
+        console.warn("Signals failed to load; using local fallback:", signalError);
+        setBackendSignal(undefined);
+        setBackendSignalHistory([]);
+      }
+
+      try {
+        const backtest = await getSmaCrossoverBacktest(
+          selectedSymbol,
+          selectedFromIso,
+          selectedToIso,
+          selectedFast,
+          selectedSlow,
+          selectedCost
+        );
+        setBacktestResult(backtest);
+      } catch (backtestError) {
+        console.warn("Backtest failed to load:", backtestError);
+      }
+
+      try {
 
         const metricsResult =
-            await getMetrics(
-                selectedSymbol,
-                selectedFromIso,
-                selectedToIso
-            );
+          await getMetrics(
+            selectedSymbol,
+            selectedFromIso,
+            selectedToIso
+          );
 
         setMetrics(metricsResult);
 
       } catch (metricsError) {
 
         console.warn(
-            "Metrics failed to load:",
-            metricsError
+          "Metrics failed to load:",
+          metricsError
         );
       }
 
@@ -190,9 +279,7 @@ function App() {
 
       console.error(err);
 
-      setError(
-          "Failed to load market data."
-      );
+      setError(getApiErrorMessage(err, "Failed to load market data."));
 
     } finally {
 
@@ -201,18 +288,12 @@ function App() {
   }
 
   function selectCompany(
-      company: CompanySearchResult
+    company: CompanySearchResult
   ) {
 
-    let selectedSymbol =
-        company.symbol;
+    const selectedSymbol = company.symbol;
 
-    if (selectedSymbol.endsWith(".NS")) {
-
-      selectedSymbol =
-          selectedSymbol.replace(".NS", "");
-    }
-
+    setSelectedListing(company);
     setSymbol(selectedSymbol);
     setQuery(selectedSymbol);
     setCompanies([]);
@@ -220,7 +301,7 @@ function App() {
   }
 
   function setRange(
-      range: "1M" | "3M" | "6M" | "1Y" | "5Y"
+    range: "1M" | "3M" | "6M" | "1Y" | "5Y"
   ) {
 
     const end = new Date();
@@ -237,8 +318,11 @@ function App() {
 
     setFrom(startDate);
     setTo(endDate);
+    setSelectedRange(range);
     loadData(symbol, startDate, endDate);
   }
+
+
 
   useEffect(() => {
     loadData();
@@ -262,9 +346,9 @@ function App() {
 
   useEffect(() => {
     if (
-        chartType !== "candlestick" ||
-        !chartContainerRef.current ||
-        data.length === 0
+      chartType !== "candlestick" ||
+      !chartContainerRef.current ||
+      data.length === 0
     ) {
       return;
     }
@@ -285,13 +369,13 @@ function App() {
 
     const candlestick = chart.addSeries(CandlestickSeries);
     candlestick.setData(
-        data.map(item => ({
-          time: Math.floor(new Date(item.timestamp).getTime() / 1000) as any,
-          open: item.open,
-          high: item.high,
-          low: item.low,
-          close: item.close
-        })).sort((a, b) => Number(a.time) - Number(b.time))
+      data.map(item => ({
+        time: Math.floor(new Date(item.timestamp).getTime() / 1000) as any,
+        open: item.open,
+        high: item.high,
+        low: item.low,
+        close: item.close
+      })).sort((a, b) => Number(a.time) - Number(b.time))
     );
 
     const volume = chart.addSeries(HistogramSeries, {
@@ -304,10 +388,10 @@ function App() {
     });
 
     volume.setData(
-        data.map(item => ({
-          time: Math.floor(new Date(item.timestamp).getTime() / 1000) as any,
-          value: item.volume
-        })).sort((a, b) => Number(a.time) - Number(b.time))
+      data.map(item => ({
+        time: Math.floor(new Date(item.timestamp).getTime() / 1000) as any,
+        value: item.volume
+      })).sort((a, b) => Number(a.time) - Number(b.time))
     );
 
     chart.timeScale().fitContent();
@@ -335,27 +419,6 @@ function App() {
       notation: "compact"
     }).format(value);
   }
-
-  function MetricCard({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
-    return (
-      <div className={accent ? "metric-card metric-card-accent" : "metric-card"}>
-        <div className="metric-label">{label}</div>
-        <div className="metric-value">{value}</div>
-      </div>
-    );
-  }
-
-  const navigation = [
-    { label: "Command Center", group: "Workspace", icon: "⌂", status: "active" },
-    { label: "Market Explorer", group: "Markets", icon: "◈", status: "active" },
-    { label: "Watchlists", group: "Markets", icon: "☆", status: "planned" },
-    { label: "Company Detective", group: "Research", icon: "◎", status: "planned" },
-    { label: "Valuator", group: "Research", icon: "∑", status: "planned" },
-    { label: "Strategy Lab", group: "Quant", icon: "⌁", status: "planned" },
-    { label: "Backtester", group: "Quant", icon: "◌", status: "planned" },
-    { label: "Risk Lab", group: "Quant", icon: "△", status: "planned" },
-    { label: "Portfolio", group: "Portfolio", icon: "▣", status: "planned" }
-  ];
 
   const commandItems = [
     { label: "Open Market Explorer", detail: "Search symbols and inspect price history", module: "Market Explorer" },
@@ -704,6 +767,31 @@ function App() {
           margin-top: 8px;
         }
 
+        .symbol-context {
+          margin-top: 5px;
+          color: #858ba0;
+          font-size: 0.72rem;
+        }
+
+        .symbol-badges {
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+
+        .listing-pill {
+          padding: 8px 10px;
+          border: 1px solid rgba(217,169,91,0.3);
+          border-radius: 999px;
+          background: rgba(217,169,91,0.08);
+          color: #efd39e;
+          font-size: 0.68rem;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+        }
+
         .pulse-pill {
           display: inline-flex;
           align-items: center;
@@ -811,227 +899,115 @@ function App() {
           .search-results {
             width: 100%;
           }
+
+          .symbol-card {
+            align-items: flex-start;
+            flex-direction: column;
+          }
+
+          .symbol-badges {
+            justify-content: flex-start;
+          }
         }
       `}</style>
 
       {commandOpen && (
-        <div className="command-backdrop" onClick={() => setCommandOpen(false)}>
-          <div className="command-panel" onClick={(event) => event.stopPropagation()}>
-            <input
-              autoFocus
-              className="command-input"
-              value={commandQuery}
-              placeholder="Search HedgeLab modules..."
-              onChange={(event) => setCommandQuery(event.target.value)}
-            />
-            <div className="command-list">
-              {commandItems.length > 0 ? commandItems.map((item) => (
-                <button
-                  key={item.module}
-                  className="command-item"
-                  onClick={() => {
-                    setActiveModule(item.module);
-                    setCommandOpen(false);
-                    setCommandQuery("");
-                  }}
-                >
-                  <strong>{item.label}</strong>
-                  <span>{item.detail}</span>
-                </button>
-              )) : <div className="command-empty">No module matches that query.</div>}
-            </div>
-          </div>
-        </div>
+        <CommandPalette
+          query={commandQuery}
+          items={commandItems}
+          onQueryChange={setCommandQuery}
+          onSelect={() => {
+            setCommandOpen(false);
+            setCommandQuery("");
+          }}
+          onClose={() => setCommandOpen(false)}
+        />
       )}
 
-      <div className="app-frame">
-        <aside className="module-rail" aria-label="HedgeLab modules">
-          <div className="rail-brand">
-            <div className="rail-mark">H</div>
-            <div>
-              <strong>HedgeLab</strong>
-              <small>Research OS</small>
-            </div>
-          </div>
+      <div className="os-desktop" style={{ width: '100vw', height: '100vh', position: 'fixed', inset: 0, overflow: 'hidden', background: '#020617' }}>
+        <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
+          <FuturisticGlobe onMarketSelect={(hub) => {
+            setSelectedHub(hub);
+            if (!activeWindows.includes('regional-intel')) {
+              setActiveWindows([...activeWindows, 'regional-intel']);
+            }
+            setFocusedWindow('regional-intel');
+          }} />
+        </div>
+        <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at top left, rgba(59,130,246,0.1), transparent 50%), radial-gradient(circle at bottom right, rgba(168,85,247,0.1), transparent 50%)', pointerEvents: 'none', zIndex: 1 }} />
 
-          {["Workspace", "Markets", "Research", "Quant", "Portfolio"].map((group) => {
-            const groupItems = navigation.filter((item) => item.group === group);
+        <div style={{ position: 'absolute', top: 20, left: 24, display: 'flex', gap: 12, alignItems: 'center', zIndex: 50 }}>
+          <div style={{ width: 32, height: 32, borderRadius: 8, background: 'linear-gradient(135deg, #0ea5e9, #a855f7)', boxShadow: '0 0 16px rgba(14,165,233,0.5)' }} />
+          <span style={{ fontSize: '1.2rem', fontWeight: 800, letterSpacing: '-0.03em' }}>HedgeLab</span>
+        </div>
 
-            return (
-              <div className="rail-section" key={group}>
-                <div className="rail-section-label">{group}</div>
-                {groupItems.map((item) => (
-                  <button
-                    key={item.label}
-                    className={`rail-item ${activeModule === item.label ? "active" : ""}`}
-                    onClick={() => setActiveModule(item.label)}
-                    title={item.status === "planned" ? `${item.label} is planned` : item.label}
-                  >
-                    <span className="rail-icon" aria-hidden="true">{item.icon}</span>
-                    <span>{item.label}</span>
-                    {item.status === "planned" && <span className="rail-state">Soon</span>}
-                  </button>
-                ))}
+        {activeWindows.includes('market-explorer') && (
+          <DesktopWindow
+            id="market-explorer"
+            title="Market Explorer Terminal"
+            icon={<LayoutDashboard size={14} />}
+            isActive={focusedWindow === 'market-explorer'}
+            onFocus={() => bringToFront('market-explorer')}
+            onClose={() => toggleWindow('market-explorer')}
+            width={800}
+            height={660}
+            defaultX={50}
+            defaultY={80}
+          >
+            <div className="search-row" style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+              <div className="search-box" style={{ flex: 1, display: 'flex', background: 'rgba(15,23,42,0.9)', border: '1px solid rgba(148,163,184,0.2)', borderRadius: 12, padding: '8px 12px' }}>
+                <input
+                  style={{ background: 'transparent', border: 'none', color: '#fff', outline: 'none', width: '100%' }}
+                  value={query}
+                  placeholder="Search company symbol..."
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") search();
+                  }}
+                />
               </div>
-            );
-          })}
-
-          <div className="rail-footer">
-            <div><span className="system-light" />Data layer connected</div>
-            <div>Market Explorer vertical slice</div>
-          </div>
-        </aside>
-
-        <main className="app-main">
-          <div className="app-topbar">
-            <div className="workspace-context">
-              <strong>HedgeLab OS</strong>
-              <span className="context-separator">/</span>
-              <span>{activeModule}</span>
-            </div>
-            <div className="topbar-actions">
-              <button className="command-trigger" onClick={() => setCommandOpen(true)}>
-                <span>Jump to a workspace</span>
-                <span className="shortcut-key">Ctrl K</span>
+              <button className="primary-btn" onClick={search} disabled={searching} style={{ padding: '8px 16px', borderRadius: 12, background: 'linear-gradient(135deg, #0ea5e9, #3b82f6)', color: 'white', border: 'none', fontWeight: 600 }}>
+                {searching ? "..." : "Search"}
               </button>
-              <div className="topbar-status">Research mode</div>
             </div>
-          </div>
-
-          <div className="product-canvas">
-            <div className="module-intro">
-              <div>
-                <div className="module-kicker">Financial research operating system</div>
-                <h1>{activeModule}</h1>
-                <p>
-                  {activeModule === "Market Explorer"
-                    ? "Study market behavior from persisted historical data, then carry the observation forward into indicators, strategies, and risk research."
-                    : "This workspace is part of the HedgeLab research map and will be added as its domain model, calculations, and verification workflow mature."}
-                </p>
-              </div>
-              <div className="module-meta">
-                <strong>FOUNDATION / 01</strong>
-                {activeModule === "Market Explorer" ? "Live data surface" : "Planned vertical slice"}
-              </div>
-            </div>
-
-            {activeModule === "Market Explorer" ? (
-              <>
-                <div className="readiness-strip">
-                  <span className="readiness-dot" />
-                  <strong>Implemented</strong>
-                  <span>Historical OHLCV, company search, metrics, charting, and indicator overlays are the current verified product surface.</span>
-                </div>
-
-                <div className="dashboard-shell">
-        <div className="background-glow" />
-
-        <div className="top-panel">
-          <header className="header">
-            <div className="brand-wrap">
-              <div className="brand-mark" />
-              <div>
-                <div className="brand-text">HedgeLab</div>
-              </div>
-            </div>
-
-            <div className="tag">Market Explorer</div>
-          </header>
-
-          <div className="search-row">
-            <div className="search-box">
-              <span aria-hidden="true">⌕</span>
-              <input
-                value={query}
-                placeholder="Search company..."
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") search();
-                }}
-              />
-            </div>
-
-            <button className="primary-btn" onClick={search} disabled={searching}>
-              {searching ? "Searching..." : "Search"}
-            </button>
 
             {companies.length > 0 && (
-              <div className="search-results">
+              <div className="search-results" style={{ position: 'relative', background: 'rgba(15,23,42,0.95)', border: '1px solid rgba(148,163,184,0.2)', borderRadius: 12, marginBottom: 16 }}>
                 {companies.map((company) => (
-                  <div key={company.symbol} className="search-item" onClick={() => selectCompany(company)}>
-                    <span className="company-symbol">{company.symbol}</span>
-                    <span className="company-name">{company.name}</span>
-                    <span className="company-exchange">{company.exchange}</span>
+                  <div key={company.symbol} className="search-item" onClick={() => selectCompany(company)} style={{ padding: 12, cursor: 'pointer', borderBottom: '1px solid rgba(148,163,184,0.1)' }}>
+                    <strong style={{ color: '#fff' }}>{company.symbol}</strong> <span style={{ color: '#94a3b8' }}>{company.name} · {company.exchange}</span>
                   </div>
                 ))}
               </div>
             )}
-          </div>
 
-          <div className="range-row">
-            {["1M", "3M", "6M", "1Y", "5Y"].map((range) => (
-              <button
-                key={range}
-                className={`range-btn ${from && to ? "is-active" : ""}`}
-                onClick={() => setRange(range as "1M" | "3M" | "6M" | "1Y" | "5Y")}
-              >
-                {range}
-              </button>
-            ))}
-          </div>
-
-          <div className="date-row">
-            <div className="date-field">
-              <label>From</label>
-              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <div className="range-row" style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+              {["1M", "3M", "6M", "1Y", "5Y"].map((range) => (
+                <button
+                  key={range}
+                  className={`range-btn ${selectedRange === range ? "is-active" : ""}`}
+                  onClick={() => setRange(range as "1M" | "3M" | "6M" | "1Y" | "5Y")}
+                >
+                  {range}
+                </button>
+              ))}
             </div>
 
-            <div className="date-field">
-              <label>To</label>
-              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-            </div>
+            {loading && <div style={{ padding: 20, color: '#94a3b8' }}>Syncing market data stream...</div>}
+            {error && <div className="error-box" style={{ background: 'rgba(127,29,29,0.2)', border: '1px solid rgba(248,113,113,0.3)', padding: 12, borderRadius: 12, color: '#fca5a5' }}>{error}</div>}
 
-            <button className="secondary-btn" onClick={() => loadData()} disabled={loading}>
-              {loading ? "Loading..." : "Load Data"}
-            </button>
-          </div>
-
-          <div className="chart-type-toggle" aria-label="chart selector">
-            <button
-              className={`toggle-btn ${chartType === "line" ? "is-active" : ""}`}
-              onClick={() => setChartType("line")}
-            >
-              Line
-            </button>
-            <button
-              className={`toggle-btn ${chartType === "candlestick" ? "is-active" : ""}`}
-              onClick={() => setChartType("candlestick")}
-            >
-              Candlestick
-            </button>
-          </div>
-
-          {loading && (
-            <div className="status-label">
-              <span className="status-dot" />
-              Loading {symbol} market data...
-            </div>
-          )}
-
-          {error && <div className="error-box">{error}</div>}
-
-          {!loading && !error && data.length > 0 && (
-            <>
-              <div className="symbol-card">
-                <div>
-                  <div className="symbol-title">{symbol}</div>
-                  <div className="symbol-subtitle">{data.length} trading days in view</div>
+            {!loading && !error && data.length > 0 && metrics && (
+              <>
+                <div className="symbol-card" style={{ background: 'linear-gradient(135deg, rgba(30,41,59,0.9), rgba(15,23,42,0.9))', borderRadius: 16, padding: 16, border: '1px solid rgba(148,163,184,0.15)', marginBottom: 16 }}>
+                  <h2 style={{ margin: 0, fontSize: '2.5rem', fontWeight: 800 }}>{symbol}</h2>
+                  <div style={{ color: '#94a3b8', fontSize: '1rem' }}>{selectedListing?.name || "Manual Mode"}</div>
+                  <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                    <span style={{ padding: '4px 8px', background: 'rgba(16,185,129,0.1)', color: '#34d399', borderRadius: 6, fontSize: '0.75rem', fontWeight: 600, border: '1px solid rgba(16,185,129,0.2)' }}>LIVE STREAM</span>
+                    <span style={{ padding: '4px 8px', background: 'rgba(148,163,184,0.1)', color: '#cbd5e1', borderRadius: 6, fontSize: '0.75rem' }}>{data.length} periods</span>
+                  </div>
                 </div>
-                <div className="pulse-pill">Live signal</div>
-              </div>
 
-              {metrics && (
-                <div className="metric-grid">
+                <div className="metric-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
                   <MetricCard label="Last" value={`$${metrics.lastPrice.toFixed(2)}`} accent />
                   <MetricCard label="Daily Return" value={formatPercent(metrics.dailyReturn)} />
                   <MetricCard label="Period Return" value={formatPercent(metrics.cumulativeReturn)} />
@@ -1041,101 +1017,157 @@ function App() {
                   <MetricCard label="52W Low" value={`$${metrics.periodLow.toFixed(2)}`} />
                   <MetricCard label="Avg Volume" value={formatCompact(metrics.averageVolume)} />
                 </div>
-              )}
+              </>
+            )}
+          </DesktopWindow>
+        )}
 
-              {chartType === "line" && (
-                <div className="chart-panel">
-                  <div className="indicator-bar">
-                    {[
-                      [showSMA20, () => setShowSMA20(!showSMA20), "SMA 20"],
-                      [showSMA50, () => setShowSMA50(!showSMA50), "SMA 50"],
-                      [showSMA200, () => setShowSMA200(!showSMA200), "SMA 200"],
-                      [showEMA20, () => setShowEMA20(!showEMA20), "EMA 20"],
-                      [showRSI, () => setShowRSI(!showRSI), "RSI"],
-                      [showMACD, () => setShowMACD(!showMACD), "MACD"],
-                      [showBollinger, () => setShowBollinger(!showBollinger), "Bollinger"],
-                      [showATR, () => setShowATR(!showATR), "ATR"],
-                      [showStochastic, () => setShowStochastic(!showStochastic), "Stochastic"],
-                      [showROC, () => setShowROC(!showROC), "ROC"]
-                    ].map(([active, onClick, label]) => (
-                      <button
-                        key={String(label)}
-                        className={`indicator-pill ${active ? "active" : ""}`}
-                        onClick={onClick as () => void}
-                      >
-                        {active ? "Hide" : "Show"} {label}
-                      </button>
-                    ))}
-                  </div>
+        {activeWindows.includes('charts') && (
+          <DesktopWindow
+            id="charts"
+            title="Charts & Technical Analysis"
+            icon={<LineChartIcon size={14} />}
+            isActive={focusedWindow === 'charts'}
+            onFocus={() => bringToFront('charts')}
+            onClose={() => toggleWindow('charts')}
+            width={860}
+            height={640}
+            defaultX={420}
+            defaultY={120}
+          >
+            <div className="chart-type-toggle" style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+              <button className={`toggle-btn ${chartType === "line" ? "is-active" : ""}`} onClick={() => setChartType("line")}>Line & Studies</button>
+              <button className={`toggle-btn ${chartType === "candlestick" ? "is-active" : ""}`} onClick={() => setChartType("candlestick")}>Candlestick WebGL</button>
+            </div>
 
-                  <div className="chart-wrap">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={indicatorData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.16)" />
-                        <XAxis dataKey="timestamp" tickFormatter={(value) => new Date(value).toLocaleDateString()} stroke="#9db7d5" />
-                        <YAxis stroke="#9db7d5" />
-                        <Tooltip contentStyle={{ background: "#07121d", border: "1px solid rgba(148,163,184,0.2)", borderRadius: 12, color: "#eaf4ff" }} />
-                        <Line type="monotone" dataKey="close" dot={false} stroke="#a5f3fc" strokeWidth={2.2} />
-
-                        {showSMA20 && <Line type="monotone" dataKey="sma20" dot={false} stroke="#38bdf8" />}
-                        {showSMA50 && <Line type="monotone" dataKey="sma50" dot={false} stroke="#60a5fa" />}
-                        {showSMA200 && <Line type="monotone" dataKey="sma200" dot={false} stroke="#93c5fd" />}
-                        {showEMA20 && <Line type="monotone" dataKey="ema20" dot={false} stroke="#c084fc" />}
-                        {showRSI && <Line type="monotone" dataKey="rsi" dot={false} stroke="#c4b5fd" />}
-                        {showMACD && <Line type="monotone" dataKey="macd" dot={false} stroke="#f59e0b" />}
-                        {showBollinger && (
-                          <>
-                            <Line type="monotone" dataKey="bollingerUpper" dot={false} stroke="#4ade80" strokeDasharray="5 5" />
-                            <Line type="monotone" dataKey="bollingerMiddle" dot={false} stroke="#86efac" strokeDasharray="3 3" />
-                            <Line type="monotone" dataKey="bollingerLower" dot={false} stroke="#4ade80" strokeDasharray="5 5" />
-                          </>
-                        )}
-                        {showATR && <Line type="monotone" dataKey="atr" dot={false} stroke="#f87171" />}
-                        {showStochastic && (
-                          <>
-                            <Line type="monotone" dataKey="stochasticK" dot={false} stroke="#22d3ee" />
-                            <Line type="monotone" dataKey="stochasticD" dot={false} stroke="#06b6d4" />
-                          </>
-                        )}
-                        {showROC && <Line type="monotone" dataKey="roc" dot={false} stroke="#fbbf24" />}
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              )}
-
-              {chartType === "candlestick" && (
-                <div className="chart-panel">
-                  <div ref={chartContainerRef} className="chart-wrap" />
-                </div>
-              )}
-            </>
-          )}
-
-          {!loading && !error && data.length === 0 && (
-            <div className="empty-state">No market data available for {symbol}.</div>
-          )}
-                </div>
-                </div>
+            {!loading && data.length > 0 ? (
+              <>
+                {chartType === "line" && (
+                  <LineChartWorkspace
+                    data={indicatorData}
+                    showSMA20={showSMA20} showSMA50={showSMA50} showSMA200={showSMA200} showEMA20={showEMA20} showRSI={showRSI} showMACD={showMACD} showBollinger={showBollinger} showATR={showATR} showStochastic={showStochastic} showROC={showROC} showVolumeSMA={showVolumeSMA} showOBV={showOBV} showRollingVolatility={showRollingVolatility}
+                    signal={backendSignal}
+                    signalHistory={backendSignalHistory}
+                    onToggle={{
+                      sma20: () => setShowSMA20(!showSMA20), sma50: () => setShowSMA50(!showSMA50), sma200: () => setShowSMA200(!showSMA200), ema20: () => setShowEMA20(!showEMA20), rsi: () => setShowRSI(!showRSI), macd: () => setShowMACD(!showMACD), bollinger: () => setShowBollinger(!showBollinger), atr: () => setShowATR(!showATR), stochastic: () => setShowStochastic(!showStochastic), roc: () => setShowROC(!showROC), volumeSMA: () => setShowVolumeSMA(!showVolumeSMA), obv: () => setShowOBV(!showOBV), rollingVolatility: () => setShowRollingVolatility(!showRollingVolatility)
+                    }}
+                  />
+                )}
+                {chartType === "candlestick" && (
+                  <div ref={chartContainerRef} style={{ width: '100%', height: 480, overflow: 'hidden', borderRadius: 12 }} />
+                )}
               </>
             ) : (
-              <div className="module-placeholder">
-                <div className="module-kicker">Planned capability</div>
-                <h2>{activeModule} is on the HedgeLab map.</h2>
-                <p>
-                  The navigation is intentionally ahead of implementation so the product has a coherent destination. This surface will only become active when its domain concepts, financial assumptions, API contract, and behavior are implemented and verified.
-                </p>
-                <div className="module-roadmap">
-                  <span className="roadmap-chip">Domain model</span>
-                  <span className="roadmap-chip">Financial concepts</span>
-                  <span className="roadmap-chip">Calculation engine</span>
-                  <span className="roadmap-chip">API contract</span>
-                  <span className="roadmap-chip">Interactive workspace</span>
-                </div>
-              </div>
+              <div style={{ color: '#64748b', padding: 20 }}>Select a symbol in Market Explorer to view charts.</div>
             )}
-          </div>
-        </main>
+          </DesktopWindow>
+        )}
+
+        {activeWindows.includes('strategy-lab') && (
+          <DesktopWindow
+            id="strategy-lab"
+            title="Strategy Lab Lab / Inference"
+            icon={<TestTube2 size={14} />}
+            isActive={focusedWindow === 'strategy-lab'}
+            onFocus={() => bringToFront('strategy-lab')}
+            onClose={() => toggleWindow('strategy-lab')}
+            width={700}
+            height={780}
+            defaultX={600}
+            defaultY={50}
+          >
+            {!loading && backtestResult ? (
+              <BacktestSummary
+                result={backtestResult}
+                fastPeriod={fastPeriod}
+                slowPeriod={slowPeriod}
+                transactionCostRate={transactionCost}
+                onAssumptionsChange={(f, s, tc) => {
+                  setFastPeriod(f);
+                  setSlowPeriod(s);
+                  setTransactionCost(tc);
+                  loadData(symbol, from, to, f, s, tc);
+                }}
+              />
+            ) : (
+              <div style={{ color: '#64748b', padding: 20 }}>No strategy results available. Run a query in Market Explorer first.</div>
+            )}
+          </DesktopWindow>
+        )}
+
+        {activeWindows.includes('regional-intel') && selectedHub && (
+          <DesktopWindow
+            id="regional-intel"
+            title={`Regional Intel: ${selectedHub.city}`}
+            icon={<MapPin size={14} />}
+            isActive={focusedWindow === 'regional-intel'}
+            onFocus={() => bringToFront('regional-intel')}
+            onClose={() => toggleWindow('regional-intel')}
+            width={350}
+            height={450}
+            defaultX={50}
+            defaultY={400}
+          >
+            <div style={{ color: '#94a3b8', fontSize: '0.85rem', marginBottom: 16 }}>
+              Top institutional equity flows for {selectedHub.city}. Click symbol to analyze.
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {selectedHub.symbols?.map((symInfo: any) => (
+                <button
+                  key={symInfo.ticker}
+                  onClick={() => {
+                    setQuery(symInfo.ticker);
+                    setSymbol(symInfo.ticker);
+                    setSelectedListing({ symbol: symInfo.ticker, name: symInfo.name, exchange: selectedHub.city, type: "Equity" });
+                    if (!activeWindows.includes('market-explorer')) {
+                      setActiveWindows([...activeWindows, 'market-explorer']);
+                    }
+                    setFocusedWindow('market-explorer');
+                    loadData(symInfo.ticker);
+                  }}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '12px 16px',
+                    background: 'rgba(15,23,42,0.8)',
+                    border: '1px solid rgba(148,163,184,0.1)',
+                    borderRadius: 8,
+                    cursor: 'pointer',
+                    color: '#eaf4ff',
+                    fontWeight: 600,
+                    letterSpacing: '0.05em'
+                  }}
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+                    <span>{symInfo.ticker}</span>
+                    <span style={{ fontSize: '0.7rem', color: '#94a3b8', letterSpacing: 'normal' }}>{symInfo.name}</span>
+                  </div>
+                  <span style={{ fontSize: '0.75rem', color: '#00ff9d', background: 'rgba(0,255,157,0.1)', padding: '2px 6px', borderRadius: 4 }}>ACTV</span>
+                </button>
+              ))}
+            </div>
+          </DesktopWindow>
+        )}
+
+        <SimulationLedger 
+          symbol={symbol}
+          isActive={focusedWindow === 'simulation-ledger'}
+          onMouseDown={() => bringToFront('simulation-ledger')}
+          onClose={() => toggleWindow('simulation-ledger')}
+        />
+
+        <Taskbar
+          activeWindows={activeWindows}
+          onIconClick={toggleWindow}
+          icons={[
+            { id: 'market-explorer', label: 'Terminal', icon: <LayoutDashboard size={22} /> },
+            { id: 'charts', label: 'Charts', icon: <LineChartIcon size={22} /> },
+            { id: 'strategy-lab', label: 'Strategy Lab', icon: <TestTube2 size={22} /> },
+            { id: 'simulation-ledger', label: 'Ledger', icon: <Database size={22} /> }
+          ]}
+        />
       </div>
     </>
   );

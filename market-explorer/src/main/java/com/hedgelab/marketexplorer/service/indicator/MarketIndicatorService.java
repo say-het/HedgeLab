@@ -7,12 +7,13 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import org.springframework.lang.NonNull;
 
 @Service
 public class MarketIndicatorService {
 
     public List<BigDecimal> sma(
-            List<BigDecimal> closes,
+            @NonNull List<BigDecimal> closes,
             int period
     ) {
         List<BigDecimal> result = new ArrayList<>();
@@ -48,7 +49,7 @@ public class MarketIndicatorService {
     }
 
     public List<BigDecimal> ema(
-            List<BigDecimal> closes,
+            @NonNull List<BigDecimal> closes,
             int period
     ) {
         List<BigDecimal> result = new ArrayList<>();
@@ -103,7 +104,7 @@ public class MarketIndicatorService {
     }
 
     public List<BigDecimal> rsi(
-            List<BigDecimal> closes,
+            @NonNull List<BigDecimal> closes,
             int period
     ) {
         List<BigDecimal> result = new ArrayList<>();
@@ -188,7 +189,7 @@ public class MarketIndicatorService {
     }
 
     public List<MacdPoint> macd(
-            List<BigDecimal> closes,
+            @NonNull List<BigDecimal> closes,
             int fastPeriod,
             int slowPeriod,
             int signalPeriod
@@ -281,7 +282,7 @@ public class MarketIndicatorService {
     }
 
     public List<BollingerPoint> bollingerBands(
-            List<BigDecimal> closes,
+            @NonNull List<BigDecimal> closes,
             int period,
             int k
     ) {
@@ -341,9 +342,9 @@ public class MarketIndicatorService {
     }
 
     public List<BigDecimal> atr(
-            List<BigDecimal> highs,
-            List<BigDecimal> lows,
-            List<BigDecimal> closes,
+            @NonNull List<BigDecimal> highs,
+            @NonNull List<BigDecimal> lows,
+            @NonNull List<BigDecimal> closes,
             int period
     ) {
         if (highs == null || lows == null || closes == null) {
@@ -435,9 +436,9 @@ public class MarketIndicatorService {
     }
 
     public List<StochasticPoint> stochasticOscillator(
-            List<BigDecimal> highs,
-            List<BigDecimal> lows,
-            List<BigDecimal> closes,
+            @NonNull List<BigDecimal> highs,
+            @NonNull List<BigDecimal> lows,
+            @NonNull List<BigDecimal> closes,
             int period,
             int smoothK,
             int smoothD
@@ -546,7 +547,7 @@ public class MarketIndicatorService {
     }
 
     public List<BigDecimal> roc(
-            List<BigDecimal> closes,
+            @NonNull List<BigDecimal> closes,
             int period
     ) {
         if (closes == null || closes.isEmpty()) {

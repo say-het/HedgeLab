@@ -1,19 +1,23 @@
-package com.hedgelab.marketexplorer.service;
+package com.hedgelab.marketexplorer.service.market;
 
 import com.hedgelab.marketexplorer.dto.company.CompanySearchResult;
 import com.hedgelab.marketexplorer.dto.market.MarketCandle;
+import com.hedgelab.marketexplorer.dto.market.StockPricePageResponse;
 import com.hedgelab.marketexplorer.dto.market.StockPriceResponse;
+import com.hedgelab.marketexplorer.exception.CompanyNotFoundException;
 import com.hedgelab.marketexplorer.model.Company;
 import com.hedgelab.marketexplorer.model.StockPrice;
 import com.hedgelab.marketexplorer.repository.CompanyRepository;
 import com.hedgelab.marketexplorer.repository.StockPriceRepository;
 import com.hedgelab.marketexplorer.service.market.MarketDataProvider;
+import com.hedgelab.marketexplorer.service.YahooCompanySearchService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Locale;
 import java.util.List;
 
 @Service
@@ -43,11 +47,15 @@ public class MarketDataIngestionService {
             Instant to
     ) {
 
-        Company company = getOrCreateCompany(symbol);
+        validateMarketRequest(symbol, from, to);
+
+        String normalizedSymbol = normalizeSymbol(symbol);
+
+        Company company = getOrCreateCompany(normalizedSymbol);
 
         List<MarketCandle> candles =
                 marketDataProvider.getHistoricalPrices(
-                        symbol,
+                        normalizedSymbol,
                         from,
                         to
                 );
@@ -84,15 +92,27 @@ public class MarketDataIngestionService {
         return saved;
     }
 
-    public Page<StockPriceResponse> getHistoricalData(
+    public StockPricePageResponse getHistoricalData(
+            String symbol,
+            Instant from,
+            Instant to,
+            Pageable pageable
+    ) {
+        return StockPricePageResponse.from(
+                getHistoricalDataPage(symbol, from, to, pageable)
+        );
+    }
+
+    public Page<StockPriceResponse> getHistoricalDataPage(
             String symbol,
             Instant from,
             Instant to,
             Pageable pageable
     ) {
 
-        String normalizedSymbol =
-                symbol.toUpperCase().trim();
+        validateMarketRequest(symbol, from, to);
+
+        String normalizedSymbol = normalizeSymbol(symbol);
 
         Company company =
                 companyRepository
@@ -104,9 +124,6 @@ public class MarketDataIngestionService {
          * Fetch it from Yahoo and ingest its history.
          */
         if (company == null) {
-
-            getOrCreateCompany(normalizedSymbol);
-
             ingest(
                     normalizedSymbol,
                     from,
@@ -155,8 +172,7 @@ public class MarketDataIngestionService {
 
     private Company getOrCreateCompany(String symbol) {
 
-        String normalizedSymbol =
-                symbol.toUpperCase().trim();
+        String normalizedSymbol = normalizeSymbol(symbol);
 
         return companyRepository
                 .findBySymbol(normalizedSymbol)
@@ -171,17 +187,15 @@ public class MarketDataIngestionService {
                             results.stream()
                                     .filter(result ->
                                             result.symbol()
-                                                    .equalsIgnoreCase(
-                                                            normalizedSymbol + ".NS"
-                                                    )
+                                                    .equalsIgnoreCase(normalizedSymbol)
                                     )
                                     .findFirst()
-                                    .orElse(
+                                    .orElseGet(() ->
                                             results.stream()
                                                     .filter(result ->
                                                             result.symbol()
                                                                     .equalsIgnoreCase(
-                                                                            normalizedSymbol
+                                                                            normalizedSymbol + ".NS"
                                                                     )
                                                     )
                                                     .findFirst()
@@ -189,9 +203,7 @@ public class MarketDataIngestionService {
                                     );
 
                     if (match == null) {
-                        throw new IllegalArgumentException(
-                                "Company not found: " + normalizedSymbol
-                        );
+                        throw new CompanyNotFoundException(normalizedSymbol);
                     }
 
                     Company company = Company.builder()
@@ -203,5 +215,33 @@ public class MarketDataIngestionService {
 
                     return companyRepository.save(company);
                 });
+    }
+
+    private String normalizeSymbol(String symbol) {
+                return symbol.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private void validateMarketRequest(
+            String symbol,
+            Instant from,
+            Instant to
+    ) {
+        if (symbol == null || symbol.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Symbol must not be blank."
+            );
+        }
+
+        if (from == null || to == null) {
+            throw new IllegalArgumentException(
+                    "Both from and to timestamps are required."
+            );
+        }
+
+        if (!from.isBefore(to)) {
+            throw new IllegalArgumentException(
+                    "The from timestamp must be before the to timestamp."
+            );
+        }
     }
 }

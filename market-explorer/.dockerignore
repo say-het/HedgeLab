@@ -1,0 +1,11 @@
+node_modules
+target
+.idea
+*.iml
+.git
+.gitignore
+*.log
+*.txt
+frontend/node_modules
+frontend/dist
+analytics

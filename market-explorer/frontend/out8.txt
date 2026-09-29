@@ -1,0 +1,8 @@
+﻿src/App.tsx(34,74): error TS6133: 'Briefcase' is declared but its value is never read.
+src/App.tsx(132,14): error TS6133: 'activeModule' is declared but its value is never read.
+src/App.tsx(132,28): error TS6133: 'setActiveModule' is declared but its value is never read.
+src/App.tsx(325,12): error TS6133: 'updateCustomDate' is declared but its value is never read.
+src/App.tsx(338,12): error TS6133: 'loadCustomRange' is declared but its value is never read.
+src/App.tsx(443,9): error TS6133: 'navigation' is declared but its value is never read.
+src/App.tsx(951,22): error TS6133: 'module' is declared but its value is never read.
+src/components/DesktopWindow.tsx(20,5): error TS6133: 'id' is declared but its value is never read.

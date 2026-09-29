@@ -1,0 +1,46 @@
+﻿
+[ERROR] COMPILATION ERROR : 
+[ERROR] /E:/HedgeLab/market-explorer/src/main/java/com/hedge
+lab/marketexplorer/service/signal/MarketSignalService.java:[
+7,43] cannot find symbol
+[ERROR] /E:/HedgeLab/market-explorer/src/main/java/com/hedge
+lab/marketexplorer/service/signal/MarketSignalService.java:[
+25,19] cannot find symbol
+[ERROR] /E:/HedgeLab/market-explorer/src/main/java/com/hedge
+lab/marketexplorer/service/signal/MarketSignalService.java:[
+29,13] cannot find symbol
+[ERROR] Failed to execute goal org.apache.maven.plugins:mave
+n-compiler-plugin:3.15.0:compile (default-compile) on 
+project market-explorer: Compilation failure: Compilation 
+failure: 
+[ERROR] /E:/HedgeLab/market-explorer/src/main/java/com/hedge
+lab/marketexplorer/service/signal/MarketSignalService.java:[
+7,43] cannot find symbol
+[ERROR]   symbol:   class MarketDataIngestionService
+[ERROR]   location: package 
+com.hedgelab.marketexplorer.service
+[ERROR] /E:/HedgeLab/market-explorer/src/main/java/com/hedge
+lab/marketexplorer/service/signal/MarketSignalService.java:[
+25,19] cannot find symbol
+[ERROR]   symbol:   class MarketDataIngestionService
+[ERROR]   location: class com.hedgelab.marketexplorer.servic
+e.signal.MarketSignalService
+[ERROR] /E:/HedgeLab/market-explorer/src/main/java/com/hedge
+lab/marketexplorer/service/signal/MarketSignalService.java:[
+29,13] cannot find symbol
+[ERROR]   symbol:   class MarketDataIngestionService
+[ERROR]   location: class com.hedgelab.marketexplorer.servic
+e.signal.MarketSignalService
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run 
+Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full 
+debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible 
+solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/
+MAVEN/MojoFailureException
+
+

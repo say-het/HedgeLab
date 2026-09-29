@@ -22,6 +22,32 @@ public class GlobalExceptionHandler {
         );
     }
 
+        @ExceptionHandler(CompanyNotFoundException.class)
+        @ResponseStatus(HttpStatus.NOT_FOUND)
+        public ErrorResponse handleCompanyNotFound(
+                        CompanyNotFoundException ex
+        ) {
+                return new ErrorResponse(
+                                Instant.now(),
+                                404,
+                                "Not Found",
+                                ex.getMessage()
+                );
+        }
+
+        @ExceptionHandler(MarketDataProviderException.class)
+        @ResponseStatus(HttpStatus.BAD_GATEWAY)
+        public ErrorResponse handleMarketDataProviderFailure(
+                        MarketDataProviderException ex
+        ) {
+                return new ErrorResponse(
+                                Instant.now(),
+                                502,
+                                "Bad Gateway",
+                                ex.getMessage()
+                );
+        }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse handleValidationException(
@@ -41,6 +67,19 @@ public class GlobalExceptionHandler {
                 message
         );
     }
+
+        @ExceptionHandler(IllegalArgumentException.class)
+        @ResponseStatus(HttpStatus.BAD_REQUEST)
+        public ErrorResponse handleIllegalArgument(
+                        IllegalArgumentException ex
+        ) {
+                return new ErrorResponse(
+                                Instant.now(),
+                                400,
+                                "Bad Request",
+                                ex.getMessage()
+                );
+        }
 
     public record ErrorResponse(
             Instant timestamp,

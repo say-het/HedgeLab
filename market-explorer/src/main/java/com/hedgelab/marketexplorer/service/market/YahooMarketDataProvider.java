@@ -3,7 +3,9 @@ package com.hedgelab.marketexplorer.service.market;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hedgelab.marketexplorer.dto.market.MarketCandle;
+import com.hedgelab.marketexplorer.exception.MarketDataProviderException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
@@ -11,6 +13,7 @@ import java.net.http.HttpClient;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class YahooMarketDataProvider implements MarketDataProvider {
@@ -55,36 +58,72 @@ public class YahooMarketDataProvider implements MarketDataProvider {
             Instant to
     ) {
 
-        String ticker = toYahooTicker(symbol);
+                String normalizedSymbol = symbol.trim().toUpperCase(Locale.ROOT);
+                List<String> tickers = tickerCandidates(normalizedSymbol);
+                boolean providerFailure = false;
+
+                for (String ticker : tickers) {
+                        FetchResult result = fetchPrices(ticker, from, to);
+
+                        if (!result.candles().isEmpty()) {
+                                return result.candles();
+                        }
+
+                        providerFailure = providerFailure || result.providerFailure();
+                }
+
+                if (providerFailure) {
+                        throw new MarketDataProviderException(
+                                        "Yahoo Finance is temporarily unavailable for market data.",
+                                        null
+                        );
+                }
+
+                return List.of();
+        }
+
+        private FetchResult fetchPrices(
+                        String ticker,
+                        Instant from,
+                        Instant to
+        ) {
 
         long period1 = from.getEpochSecond();
         long period2 = to.getEpochSecond();
 
-        String response = restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path(ticker)
-                        .queryParam("period1", period1)
-                        .queryParam("period2", period2)
-                        .queryParam("interval", "1d")
-                        .queryParam("events", "div,splits")
-                        .queryParam("includeAdjustedClose", "true")
-                        .build())
-                .retrieve()
-                .body(String.class);
+        try {
+            String response = restClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path(ticker)
+                            .queryParam("period1", period1)
+                            .queryParam("period2", period2)
+                            .queryParam("interval", "1d")
+                            .queryParam("events", "div,splits")
+                            .queryParam("includeAdjustedClose", "true")
+                            .build())
+                    .retrieve()
+                    .body(String.class);
 
-        return parseResponse(response);
+                        return new FetchResult(parseResponse(response), false);
+        } catch (RestClientException ex) {
+                        return new FetchResult(List.of(), true);
+        }
     }
 
-    private String toYahooTicker(String symbol) {
-
-        String value = symbol.toUpperCase().trim();
-
-        if (value.endsWith(".NS") || value.endsWith(".BO")) {
-            return value;
+        private record FetchResult(
+                        List<MarketCandle> candles,
+                        boolean providerFailure
+        ) {
         }
 
-        return value + ".NS";
-    }
+        private List<String> tickerCandidates(String symbol) {
+
+                if (symbol.contains(".") || symbol.contains("-") || symbol.contains("=X")) {
+                        return List.of(symbol);
+                }
+
+                return List.of(symbol, symbol + ".NS");
+        }
 
     private List<MarketCandle> parseResponse(String response) {
 
