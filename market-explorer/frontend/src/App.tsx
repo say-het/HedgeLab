@@ -217,7 +217,7 @@ function App() {
           1000
         );
 
-      setData(result.content);
+      setData(result?.content || []);
 
       try {
         const signalResults = await getSmaCrossoverSignals(
@@ -226,13 +226,13 @@ function App() {
           selectedToIso
         );
 
-        const mappedSignals = signalResults.map((signal) => ({
+        const mappedSignals = Array.isArray(signalResults) ? signalResults.map((signal: any) => ({
           direction: signal.direction,
           timestamp: signal.timestamp,
           price: signal.price,
           fastValue: signal.fastValue,
           slowValue: signal.slowValue
-        }));
+        })) : [];
 
         setBackendSignalHistory(mappedSignals);
         setBackendSignal(mappedSignals.at(-1) ?? null);
@@ -1151,12 +1151,14 @@ function App() {
           </DesktopWindow>
         )}
 
-        <SimulationLedger 
-          symbol={symbol}
-          isActive={focusedWindow === 'simulation-ledger'}
-          onMouseDown={() => bringToFront('simulation-ledger')}
-          onClose={() => toggleWindow('simulation-ledger')}
-        />
+        {activeWindows.includes('simulation-ledger') && (
+          <SimulationLedger 
+            symbol={symbol}
+            isActive={focusedWindow === 'simulation-ledger'}
+            onMouseDown={() => bringToFront('simulation-ledger')}
+            onClose={() => toggleWindow('simulation-ledger')}
+          />
+        )}
 
         <Taskbar
           activeWindows={activeWindows}

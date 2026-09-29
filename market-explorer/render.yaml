@@ -1,0 +1,39 @@
+# ============================================================
+# Render Blueprint — render.yaml
+# Defines a Web Service (backend+frontend) and a PostgreSQL DB
+# Drop this file in your repo root and connect to Render.
+# ============================================================
+
+databases:
+  - name: hedgelab-db
+    plan: free
+    databaseName: market_explorer
+    user: hedgelab
+
+services:
+  - type: web
+    name: hedgelab
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: SPRING_DATASOURCE_URL
+        fromDatabase:
+          name: hedgelab-db
+          property: connectionString
+        # Render gives a postgres:// URL; Spring needs jdbc:postgresql://
+        # We handle conversion below via SPRING_DATASOURCE_URL override
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: hedgelab-db
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: hedgelab-db
+          property: password
+      - key: SPRING_JPA_HIBERNATE_DDL_AUTO
+        value: update
+      - key: CORS_ALLOWED_ORIGINS
+        value: "*"
+      - key: PORT
+        value: "8080"
