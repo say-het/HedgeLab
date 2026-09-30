@@ -32,7 +32,9 @@ import { DesktopWindow } from "./components/DesktopWindow";
 import { Taskbar } from "./components/Taskbar";
 import { FuturisticGlobe } from "./components/Globe";
 import { SimulationLedger } from "./components/SimulationLedger";
-import { LayoutDashboard, LineChart as LineChartIcon, TestTube2, MapPin, Database } from "lucide-react";
+import { L2OrderBook } from "./components/L2OrderBook";
+import { PortfolioManager } from "./components/PortfolioManager";
+import { LayoutDashboard, LineChart as LineChartIcon, TestTube2, MapPin, Database, Activity, Briefcase } from "lucide-react";
 import "./styles.css";
 
 function App() {
@@ -1160,6 +1162,24 @@ function App() {
           />
         )}
 
+        {activeWindows.includes('l2-data') && (
+          <L2OrderBook 
+            symbol={symbol}
+            basePrice={metrics?.lastPrice || data.at(-1)?.close}
+            isActive={focusedWindow === 'l2-data'}
+            onMouseDown={() => bringToFront('l2-data')}
+            onClose={() => toggleWindow('l2-data')}
+          />
+        )}
+
+        {activeWindows.includes('portfolio') && (
+          <PortfolioManager
+            isActive={focusedWindow === 'portfolio'}
+            onMouseDown={() => bringToFront('portfolio')}
+            onClose={() => toggleWindow('portfolio')}
+          />
+        )}
+
         <Taskbar
           activeWindows={activeWindows}
           onIconClick={toggleWindow}
@@ -1167,7 +1187,10 @@ function App() {
             { id: 'market-explorer', label: 'Terminal', icon: <LayoutDashboard size={22} /> },
             { id: 'charts', label: 'Charts', icon: <LineChartIcon size={22} /> },
             { id: 'strategy-lab', label: 'Strategy Lab', icon: <TestTube2 size={22} /> },
-            { id: 'simulation-ledger', label: 'Ledger', icon: <Database size={22} /> }
+            { id: 'simulation-ledger', label: 'Ledger', icon: <Database size={22} /> },
+            { id: 'l2-data', label: 'L2 Data', icon: <Activity size={22} /> },
+            { id: 'portfolio', label: 'Portfolio', icon: <Briefcase size={22} /> },
+            { id: 'regional-intel', label: 'Intel', icon: <MapPin size={22} /> }
           ]}
         />
       </div>

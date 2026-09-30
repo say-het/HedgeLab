@@ -116,48 +116,54 @@ export function FuturisticGlobe({ onMarketSelect }: { onMarketSelect?: (hub: any
           ref={globeRef}
           width={dimensions.width}
           height={dimensions.height}
-          animateIn={false}
-          showAtmosphere={false}
+          animateIn={true}
+          showAtmosphere={true}
+          atmosphereColor="#0ea5e9"
+          atmosphereAltitude={0.15}
           backgroundColor="rgba(0,0,0,0)" // Transparent so we see the space background of our desktop
           
-          // Outline Mode
-          polygonsData={countries.features}
-          polygonAltitude={0.005}
-          polygonCapColor={() => 'rgba(2, 6, 23, 0.7)'} 
-          polygonSideColor={() => 'rgba(0,0,0,0)'}
-          polygonStrokeColor={() => 'rgba(56, 189, 248, 0.3)'}
+          // Hex Polygon Mode for Digital Grid Look
+          hexPolygonsData={countries.features}
+          hexPolygonResolution={3}
+          hexPolygonMargin={0.5}
+          hexPolygonColor={() => 'rgba(14, 165, 233, 0.15)'}
+          hexPolygonAltitude={0.01}
           
           // Transparent base globe
-          globeMaterial={new THREE.MeshPhongMaterial({ color: '#020617', transparent: true, opacity: 0.8 })}
+          globeMaterial={new THREE.MeshStandardMaterial({ 
+            color: '#020617', 
+            transparent: true, 
+            opacity: 0.85,
+            roughness: 0.9,
+          })}
 
-          
           // Arcs Configuration
           arcsData={arcs}
           arcColor="color"
-          arcDashLength={0.4}
-          arcDashGap={4}
+          arcDashLength={0.5}
+          arcDashGap={2}
           arcDashInitialGap={() => Math.random() * 5}
-          arcDashAnimateTime={2500}
-          arcStroke={0.4}
-          arcAltitudeAutoScale={0.25}
+          arcDashAnimateTime={2000}
+          arcStroke={0.6}
+          arcAltitudeAutoScale={0.3}
 
-          // Hubs Configuration
+          // Hubs Configuration (Rings & Points)
+          ringsData={hubs}
+          ringColor={() => (t: number) => `rgba(0, 255, 157, ${1 - t})`}
+          ringMaxRadius={(d: any) => d.size * 5}
+          ringPropagationSpeed={2}
+          ringRepeatPeriod={800}
+          
           pointsData={hubs}
-          pointColor={() => '#38bdf8'}
-          pointAltitude={0.015}
-          pointRadius="size"
+          pointColor={() => '#00ff9d'}
+          pointAltitude={0.02}
+          pointRadius={(d: any) => d.size * 1.5}
           pointsMerge={false}
           onPointClick={(point) => {
              globeRef.current.pointOfView({ lat: (point as any).lat, lng: (point as any).lng, altitude: 0.6 }, 1000);
              if (onMarketSelect) onMarketSelect(point);
           }}
           
-          // Rings
-          ringsData={hubs}
-          ringColor={() => '#38bdf8'}
-          ringMaxRadius={4}
-          ringPropagationSpeed={1.5}
-          ringRepeatPeriod={1000}
 
           // Labels
           labelsData={hubs}
