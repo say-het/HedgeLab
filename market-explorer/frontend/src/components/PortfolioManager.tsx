@@ -11,7 +11,7 @@ interface Allocation {
 const COLORS = ['#0ea5e9', '#00ff9d', '#6366f1', '#eab308', '#fb7185', '#a855f7'];
 
 export function PortfolioManager({ isActive, onMouseDown, onClose }: { isActive: boolean, onMouseDown: () => void, onClose: () => void }) {
-    const [capital, setCapital] = useState(1000000);
+    const [capital] = useState(1000000);
     const [allocations, setAllocations] = useState<Allocation[]>([
         { symbol: "BTC-USD", weight: 35 },
         { symbol: "AAPL", weight: 25 },
@@ -87,13 +87,13 @@ export function PortfolioManager({ isActive, onMouseDown, onClose }: { isActive:
                                     nameKey="symbol"
                                     stroke="none"
                                 >
-                                    {allocations.map((entry, index) => (
+                                    {allocations.map((_entry, index) => (
                                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                     ))}
                                 </Pie>
                                 <Tooltip 
                                     contentStyle={{ background: "rgba(15,23,42,0.9)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, color: "#fff" }}
-                                    formatter={(value: number) => [`${value}%`, 'Allocation']}
+                                    formatter={(value: any) => [`${value}%`, 'Allocation']}
                                 />
                             </PieChart>
                         </ResponsiveContainer>
@@ -145,3 +145,4 @@ export function PortfolioManager({ isActive, onMouseDown, onClose }: { isActive:
         </DesktopWindow>
     );
 }
+
